@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendario Avance</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #3a6ea5;
+            --secondary-color: #004e98;
+            --accent-color: #ff6b6b;
+            --light-color: #f5f7fa;
+            --dark-color: #2c3e50;
+            --border-color: #ddd;
+            --today-color: #ffeaa7;
+            --holiday-color: #ffcccc;
+            --event-color-1: #74b9ff;
+            --event-color-2: #55efc4;
+            --event-color-3: #fdcb6e;
+            --event-color-4: #ff7675;
+            --event-color-5: #a29bfe;
+            --bg-color: #f9f9f9;
+            --text-color: #333;
+            --card-bg: white;
+            --header-bg: #3a6ea5;
+            --shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .dark-mode {
+            --bg-color: #1a1a2e;
+            --text-color: #e6e6e6;
+            --card-bg: #16213e;
+            --header-bg: #0f3460;
+            --border-color: #374151;
+            --light-color: #2d3748;
+            --shadow: 0 2px 5px rgba(0,0,0,0.4);
+            --today-color: #555;
+            --holiday-color: #5c2a2a;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background-color: var(--header-bg);
+            color: white;
+            padding: 1rem;
+            box-shadow: var(--shadow);
+            border-radius: 0 0 8px 8px;
+        }
+        
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .app-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .app-title i {
+            font-size: 2rem;
+        }
+        
+        .view-selector {
+            display: flex;
+            background-color: var(--card-bg);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 1rem;
+        }
+        
+        .view-btn {
+            padding: 0.5rem 1rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-color);
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .view-btn.active {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .view-btn:hover:not(.active) {
+            background-color: var(--light-color);
+        }
+        
+        .current-date {
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .nav-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 0.5rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .nav-btn:hover {
+            background-color: #003b75;
+        }
+        
+        .theme-toggle {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 0.5rem;
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+        
+        .main-content {
+            display: flex;
+            flex: 1;
+            padding: 1rem;
+            gap: 1rem;
+        }
+        
+        .sidebar {
+            width: 320px;
+            background-color: var(--card-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-y: auto;
+            box-shadow: var(--shadow);
+        }
+        
+        .calendar-view {
+            flex: 1;
+            overflow: auto;
+            background-color: var(--card-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+        
+        .view {
+            display: none;
+            height: 100%;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .view.active {
+            display: block;
+        }
+        
+        /* Monthly View */
+        .month-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+        
+        .day-header {
+            text-align: center;
+            padding: 0.5rem;
+            font-weight: 600;
+            background-color: var(--light-color);
+            border-radius: 4px;
+        }
+        
+        .day-cell {
+            min-height: 100px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.5rem;
+            background-color: var(--card-bg);
+            position: relative;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .day-cell:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+        
+        .day-number {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .today {
+            background-color: var(--today-color);
+        }
+        
+        .holiday {
+            background-color: var(--holiday-color);
+        }
+        
+        .holiday-name {
+            font-size: 0.7rem;
+            color: #d32f2f;
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+        
+        .dark-mode .holiday-name {
+            color: #ff6b6b;
+        }
+        
+        .event {
+            font-size: 0.8rem;
+            padding: 0.2rem 0.4rem;
+            margin-bottom: 0.2rem;
+            border-radius: 3px;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: all 0.2s ease;
+        }
+        
+        .event:hover {
+            opacity: 0.9;
+            transform: translateX(2px);
+        }
+        
+        .event-1 { background-color: var(--event-color-1); }
+        .event-2 { background-color: var(--event-color-2); }
+        .event-3 { background-color: var(--event-color-3); }
+        .event-4 { background-color: var(--event-color-4); }
+        .event-5 { background-color: var(--event-color-5); }
+        
+        /* Recurring event indicator */
+        .recurring-icon {
+            margin-left: 4px;
+            font-size: 0.7rem;
+        }
+        
+        /* Weekly View */
+        .week-grid {
+            display: grid;
+            grid-template-columns: 60px repeat(7, 1fr);
+            gap: 8px;
+        }
+        
+        .hour-cell {
+            padding: 0.5rem;
+            text-align: right;
+            font-size: 0.8rem;
+            color: #777;
+        }
+        
+        .day-column {
+            min-height: 800px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--card-bg);
+        }
+        
+        .day-column-header {
+            text-align: center;
+            padding: 0.5rem;
+            font-weight: 600;
+            background-color: var(--light-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        /* Daily View */
+        .daily-grid {
+            display: grid;
+            grid-template-columns: 60px 1fr;
+            gap: 8px;
+        }
+        
+        .time-slot {
+            height: 60px;
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.5rem;
+            text-align: right;
+            font-size: 0.8rem;
+            color: #777;
+        }
+        
+        .daily-events {
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--card-bg);
+        }
+        
+        /* Agenda View */
+        .agenda-list {
+            list-style: none;
+        }
+        
+        .agenda-item {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .agenda-date {
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+        
+        /* Form styles */
+        .event-form {
+            margin-top: 1rem;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--card-bg);
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+        
+        button[type="submit"] {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        button[type="submit"]:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        /* Search and Filter */
+        .search-filter {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--card-bg);
+        }
+        
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            color: var(--text-color);
+            box-shadow: var(--shadow);
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: flex-end;
+        }
+        
+        .modal-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-edit {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .btn-delete {
+            background: #f44336;
+            color: white;
+        }
+        
+        .btn-close {
+            background: #9e9e9e;
+            color: white;
+        }
+        
+        .modal-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        /* Recurrence options */
+        .recurrence-options {
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 1rem;
+            margin-top: 1rem;
+            background-color: var(--card-bg);
+        }
+        
+        .recurrence-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        /* Notification settings */
+        .notification-options {
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 1rem;
+            margin-top: 1rem;
+            background-color: var(--card-bg);
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .app-header {
+                flex-direction: column;
+            }
+            
+            .view-selector {
+                flex-wrap: wrap;
+            }
+            
+            .view-btn {
+                flex: 1 0 45%;
+                margin-bottom: 0.5rem;
+            }
+            
+            .week-grid {
+                grid-template-columns: 40px repeat(7, 1fr);
+                font-size: 0.8rem;
+            }
+            
+            .holiday-name {
+                font-size: 0.6rem;
+            }
+        }
+        
+        /* Accesibilidad */
+        button:focus,
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: 2px solid var(--primary-color);
+            outline-offset: 2px;
+        }
+        
+        /* Notification toast */
+        .notification-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 4px;
+            box-shadow: var(--shadow);
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: transform 0.3s, opacity 0.3s;
+        }
+        
+        .notification-toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .notification-toast i {
+            font-size: 1.2rem;
+        }
+        
+        .holidays-info {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--card-bg);
+        }
+        
+        .holidays-info h3 {
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+        }
+        
+        .holidays-list {
+            list-style: none;
+        }
+        
+        .holidays-list li {
+            padding: 0.3rem 0;
+            border-bottom: 1px dashed var(--border-color);
+            font-size: 0.9rem;
+        }
+        
+        .holidays-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .instructions {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--card-bg);
+        }
+        
+        .instructions h3 {
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+        }
+        
+        .instructions ol {
+            padding-left: 1.5rem;
+        }
+        
+        .instructions li {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="app-header">
+                <h1 class="app-title"><i class="fas fa-calendar-alt"></i> Calendario Avance</h1>
+                <div class="current-date">Octubre 2023</div>
+                <div class="nav-buttons">
+                    <button class="nav-btn" id="prev-btn"><i class="fas fa-chevron-left"></i></button>
+                    <button class="nav-btn" id="today-btn">Hoy</button>
+                    <button class="nav-btn" id="next-btn"><i class="fas fa-chevron-right"></i></button>
+                    <button class="theme-toggle" id="theme-toggle"><i class="fas fa-moon"></i></button>
+                </div>
+            </div>
+            <div class="view-selector">
+                <button class="view-btn active" data-view="monthly">Mensual</button>
+                <button class="view-btn" data-view="weekly">Semanal</button>
+                <button class="view-btn" data-view="daily">Diario</button>
+                <button class="view-btn" data-view="agenda">Agenda</button>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <aside class="sidebar">
+                <h2>Agregar Evento</h2>
+                <form class="event-form" id="event-form">
+                    <div class="form-group">
+                        <label for="event-title">Título</label>
+                        <input type="text" id="event-title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-date">Fecha</label>
+                        <input type="date" id="event-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-time">Hora</label>
+                        <input type="time" id="event-time">
+                    </div>
+                    <div class="form-group">
+                        <label for="event-desc">Descripción</label>
+                        <textarea id="event-desc" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-category">Categoría</label>
+                        <select id="event-category">
+                            <option value="1">Reunión</option>
+                            <option value="2">Evento</option>
+                            <option value="3">Recordatorio</option>
+                            <option value="4">Urgente</option>
+                            <option value="5">Personal</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Opciones de recurrencia -->
+                    <div class="recurrence-options">
+                        <h3>Recurrencia</h3>
+                        <div class="recurrence-row">
+                            <input type="checkbox" id="event-recurring">
+                            <label for="event-recurring">Evento recurrente</label>
+                        </div>
+                        <div id="recurrence-settings" style="display: none;">
+                            <div class="form-group">
+                                <label for="recurrence-type">Frecuencia</label>
+                                <select id="recurrence-type">
+                                    <option value="daily">Diario</option>
+                                    <option value="weekly">Semanal</option>
+                                    <option value="monthly">Mensual</option>
+                                    <option value="yearly">Anual</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="recurrence-interval">Cada</label>
+                                <input type="number" id="recurrence-interval" min="1" value="1">
+                                <span id="interval-unit">día(s)</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="recurrence-end">Finaliza</label>
+                                <select id="recurrence-end">
+                                    <option value="never">Nunca</option>
+                                    <option value="after">Después de</option>
+                                    <option value="on">En fecha</option>
+                                </select>
+                            </div>
+                            <div id="recurrence-end-settings" style="display: none;">
+                                <input type="number" id="recurrence-count" min="1" value="5" style="width: 80px;" placeholder="Nº de veces">
+                                <input type="date" id="recurrence-end-date" style="margin-top: 5px;">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Opciones de notificación -->
+                    <div class="notification-options">
+                        <h3>Recordatorio</h3>
+                        <div class="form-group">
+                            <input type="checkbox" id="event-notification">
+                            <label for="event-notification">Activar recordatorio</label>
+                        </div>
+                        <div id="notification-settings" style="display: none;">
+                            <div class="form-group">
+                                <label for="notification-time">Tiempo de aviso</label>
+                                <select id="notification-time">
+                                    <option value="5">5 minutos antes</option>
+                                    <option value="15">15 minutos antes</option>
+                                    <option value="30">30 minutos antes</option>
+                                    <option value="60">1 hora antes</option>
+                                    <option value="1440">1 día antes</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit">Agregar Evento</button>
+                </form>
+                
+                <div class="search-filter">
+                    <h2>Buscar y Filtrar</h2>
+                    <div class="form-group">
+                        <label for="search-events">Buscar eventos</label>
+                        <input type="text" id="search-events" placeholder="Escribe para buscar...">
+                    </div>
+                    <div class="form-group">
+                        <label for="filter-category">Filtrar por categoría</label>
+                        <select id="filter-category">
+                            <option value="all">Todas las categorías</option>
+                            <option value="1">Reunión</option>
+                            <option value="2">Evento</option>
+                            <option value="3">Recordatorio</option>
+                            <option value="4">Urgente</option>
+                            <option value="5">Personal</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="holidays-info">
+                    <h3><i class="fas fa-star"></i> Días Feriados</h3>
+                    <ul class="holidays-list">
+                        <li>1 Enero - Año Nuevo</li>
+                        <li>11 Abril - Batalla de Rivas</li>
+                        <li>17 Abril - Jueves Santo</li>
+                        <li>18 Abril - Viernes Santo</li>
+                        <li>1 Mayo - Día del Trabajador</li>
+                        <li>25 Julio - Anexión de Nicoya</li>
+                        <li>15 Agosto - Día de la Madre</li>
+                        <li>15 Septiembre - Independencia</li>
+                        <li>25 Diciembre - Navidad</li>
+                    </ul>
+                </div>
+                
+                <div class="instructions">
+                    <h3><i class="fas fa-info-circle"></i> Instrucciones</h3>
+                    <ol>
+                        <li>Haz clic en cualquier día para agregar un evento</li>
+                        <li>Usa los botones de navegación para cambiar de mes</li>
+                        <li>Cambia entre vistas con los botones superiores</li>
+                        <li>Haz clic en un evento para ver detalles, editarlo o eliminarlo</li>
+                        <li>Los eventos se guardan automáticamente en tu navegador</li>
+                    </ol>
+                </div>
+            </aside>
+            
+            <main class="calendar-view">
+                <!-- Monthly View -->
+                <div class="view active" id="monthly-view">
+                    <div class="month-grid" id="month-grid">
+                        <!-- Days will be generated by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Weekly View -->
+                <div class="view" id="weekly-view">
+                    <div class="week-grid" id="week-grid">
+                        <!-- Week view will be generated by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Daily View -->
+                <div class="view" id="daily-view">
+                    <div class="daily-grid" id="daily-grid">
+                        <!-- Daily view will be generated by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Agenda View -->
+                <div class="view" id="agenda-view">
+                    <h2>Resumen del Mes</h2>
+                    <ul class="agenda-list" id="agenda-list">
+                        <!-- Agenda items will be generated by JavaScript -->
+                    </ul>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="notification-toast" id="notification-toast">
+        <i class="fas fa-bell"></i>
+        <div id="toast-message"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Current date tracking
+            let currentDate = new Date();
+            
+            // Sample events data
+            let events = [
+                {
+                    id: 1,
+                    title: "Reunión de planificación",
+                    date: "2023-10-15",
+                    time: "10:00",
+                    description: "Reunión para planificar las actividades del próximo trimestre",
+                    category: 1,
+                    recurring: false,
+                    notification: false
+                },
+                {
+                    id: 2,
+                    title: "Evento de capacitación",
+                    date: "2023-10-18",
+                    time: "14:00",
+                    description: "Capacitación sobre nuevos procedimientos",
+                    category: 2,
+                    recurring: true,
+                    recurrence: {
+                        type: "weekly",
+                        interval: 1,
+                        end: "never"
+                    },
+                    notification: true,
+                    notificationTime: 30
+                }
+            ];
+            
+            // Definir días feriados (año 2023)
+            const holidays = {
+                "2023-01-01": "Año Nuevo",
+                "2023-04-11": "Día de la Batalla de Rivas",
+                "2023-04-17": "Jueves Santo",
+                "2023-04-18": "Viernes Santo",
+                "2023-05-01": "Día del Trabajador",
+                "2023-07-25": "Día de la Anexión del Partido de Nicoya",
+                "2023-08-15": "Día de la Madre",
+                "2023-09-15": "Día de la Independencia",
+                "2023-12-25": "Navidad"
+            };
+            
+            // DOM Elements
+            const currentDateElement = document.querySelector('.current-date');
+            const viewButtons = document.querySelectorAll('.view-btn');
+            const views = document.querySelectorAll('.view');
+            const monthGrid = document.getElementById('month-grid');
+            const weekGrid = document.getElementById('week-grid');
+            const dailyGrid = document.getElementById('daily-grid');
+            const agendaList = document.getElementById('agenda-list');
+            const eventForm = document.getElementById('event-form');
+            const prevBtn = document.getElementById('prev-btn');
+            const todayBtn = document.getElementById('today-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const searchInput = document.getElementById('search-events');
+            const filterSelect = document.getElementById('filter-category');
+            const themeToggle = document.getElementById('theme-toggle');
+            const notificationToast = document.getElementById('notification-toast');
+            const toastMessage = document.getElementById('toast-message');
+            
+            // Recurrence elements
+            const recurringCheckbox = document.getElementById('event-recurring');
+            const recurrenceSettings = document.getElementById('recurrence-settings');
+            const recurrenceType = document.getElementById('recurrence-type');
+            const recurrenceInterval = document.getElementById('recurrence-interval');
+            const intervalUnit = document.getElementById('interval-unit');
+            const recurrenceEnd = document.getElementById('recurrence-end');
+            const recurrenceEndSettings = document.getElementById('recurrence-end-settings');
+            const recurrenceCount = document.getElementById('recurrence-count');
+            const recurrenceEndDate = document.getElementById('recurrence-end-date');
+            
+            // Notification elements
+            const notificationCheckbox = document.getElementById('event-notification');
+            const notificationSettings = document.getElementById('notification-settings');
+            const notificationTime = document.getElementById('notification-time');
+            
+            // Initialize calendar
+            updateCalendar();
+            setupEventListenersForEvents();
+            setupSearchAndFilter();
+            setupRecurrenceOptions();
+            setupNotificationOptions();
+            checkScheduledNotifications();
+            
+            // Set up theme from localStorage
+            const savedTheme = localStorage.getItem('calendarTheme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+            }
+            
+            // Event Listeners
+            viewButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const viewType = this.getAttribute('data-view');
+                    
+                    // Update active button
+                    viewButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Show selected view
+                    views.forEach(view => view.classList.remove('active'));
+                    document.getElementById(`${viewType}-view`).classList.add('active');
+                    
+                    // Update the view if needed
+                    updateCalendar();
+                });
+            });
+            
+            prevBtn.addEventListener('click', function() {
+                // Determine which view is active to navigate correctly
+                const activeView = document.querySelector('.view-btn.active').getAttribute('data-view');
+                
+                if (activeView === 'monthly') {
+                    currentDate.setMonth(currentDate.getMonth() - 1);
+                } else if (activeView === 'weekly') {
+                    currentDate.setDate(currentDate.getDate() - 7);
+                } else if (activeView === 'daily') {
+                    currentDate.setDate(currentDate.getDate() - 1);
+                }
+                
+                updateCalendar();
+            });
+            
+            nextBtn.addEventListener('click', function() {
+                const activeView = document.querySelector('.view-btn.active').getAttribute('data-view');
+                
+                if (activeView === 'monthly') {
+                    currentDate.setMonth(currentDate.getMonth() + 1);
+                } else if (activeView === 'weekly') {
+                    currentDate.setDate(currentDate.getDate() + 7);
+                } else if (activeView === 'daily') {
+                    currentDate.setDate(currentDate.getDate() + 1);
+                }
+                
+                updateCalendar();
+            });
+            
+            todayBtn.addEventListener('click', function() {
+                currentDate = new Date();
+                updateCalendar();
+            });
+            
+            themeToggle.addEventListener('click', function() {
+                document.body.classList.toggle('dark-mode');
+                if (document.body.classList.contains('dark-mode')) {
+                    localStorage.setItem('calendarTheme', 'dark');
+                    this.innerHTML = '<i class="fas fa-sun"></i>';
+                } else {
+                    localStorage.setItem('calendarTheme', 'light');
+                    this.innerHTML = '<i class="fas fa-moon"></i>';
+                }
+            });
+            
+            eventForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const title = document.getElementById('event-title').value;
+                const date = document.getElementById('event-date').value;
+                const time = document.getElementById('event-time').value;
+                const description = document.getElementById('event-desc').value;
+                const category = document.getElementById('event-category').value;
+                const isRecurring = document.getElementById('event-recurring').checked;
+                const hasNotification = document.getElementById('event-notification').checked;
+                
+                const newEvent = {
+                    id: events.length > 0 ? Math.max(...events.map(e => e.id)) + 1 : 1,
+                    title,
+                    date,
+                    time,
+                    description,
+                    category,
+                    recurring: isRecurring,
+                    notification: hasNotification
+                };
+                
+                // Add recurrence data if needed
+                if (isRecurring) {
+                    newEvent.recurrence = {
+                        type: recurrenceType.value,
+                        interval: parseInt(recurrenceInterval.value),
+                        end: recurrenceEnd.value
+                    };
+                    
+                    if (recurrenceEnd.value === 'after') {
+                        newEvent.recurrence.count = parseInt(recurrenceCount.value);
+                    } else if (recurrenceEnd.value === 'on') {
+                        newEvent.recurrence.endDate = recurrenceEndDate.value;
+                    }
+                    
+                    // Generate recurring events
+                    generateRecurringEvents(newEvent);
+                }
+                
+                // Add notification data if needed
+                if (hasNotification) {
+                    newEvent.notificationTime = parseInt(notificationTime.value);
+                    scheduleNotification(newEvent);
+                }
+                
+                events.push(newEvent);
+                saveEventsToStorage();
+                updateCalendar();
+                
+                // Show success notification
+                showNotification('Evento agregado correctamente');
+                
+                // Reset form
+                eventForm.reset();
+                recurrenceSettings.style.display = 'none';
+                notificationSettings.style.display = 'none';
+            });
+            
+            // Functions
+            function updateCalendar() {
+                updateCurrentDateDisplay();
+                
+                // Update the active view
+                const activeView = document.querySelector('.view-btn.active').getAttribute('data-view');
+                
+                if (activeView === 'monthly') {
+                    renderMonthView();
+                } else if (activeView === 'weekly') {
+                    renderWeekView();
+                } else if (activeView === 'daily') {
+                    renderDailyView();
+                } else if (activeView === 'agenda') {
+                    renderAgendaView();
+                }
+            }
+            
+            function updateCurrentDateDisplay() {
+                const options = { year: 'numeric', month: 'long' };
+                currentDateElement.textContent = currentDate.toLocaleDateString('es-ES', options);
+            }
+            
+            function renderMonthView() {
+                // Clear previous content
+                monthGrid.innerHTML = '';
+                
+                // Add day headers (starting with Sunday)
+                const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+                days.forEach(day => {
+                    const dayHeader = document.createElement('div');
+                    dayHeader.classList.add('day-header');
+                    dayHeader.textContent = day;
+                    monthGrid.appendChild(dayHeader);
+                });
+                
+                // Get first day of month and total days
+                const firstDay = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+                const lastDay = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+                const daysInMonth = lastDay.getDate();
+                
+                // Adjust so week starts on Sunday (0 is Sunday in JavaScript)
+                let startingDay = firstDay.getDay();
+                
+                // Add empty cells for days before the first day of the month
+                for (let i = 0; i < startingDay; i++) {
+                    const emptyCell = document.createElement('div');
+                    emptyCell.classList.add('day-cell');
+                    monthGrid.appendChild(emptyCell);
+                }
+                
+                // Add cells for each day of the month
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const dayCell = document.createElement('div');
+                    dayCell.classList.add('day-cell');
+                    
+                    // Check if this is today
+                    const cellDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), i);
+                    if (cellDate.getTime() === today.getTime()) {
+                        dayCell.classList.add('today');
+                    }
+                    
+                    // Check if this is a holiday
+                    const dateStr = formatDate(cellDate);
+                    if (holidays[dateStr]) {
+                        dayCell.classList.add('holiday');
+                    }
+                    
+                    const dayNumber = document.createElement('div');
+                    dayNumber.classList.add('day-number');
+                    dayNumber.textContent = i;
+                    dayCell.appendChild(dayNumber);
+                    
+                    // Add holiday name if applicable
+                    if (holidays[dateStr]) {
+                        const holidayElement = document.createElement('div');
+                        holidayElement.classList.add('holiday-name');
+                        holidayElement.textContent = holidays[dateStr];
+                        dayCell.appendChild(holidayElement);
+                    }
+                    
+                    // Add events for this day
+                    const dayEvents = getEventsForDate(dateStr);
+                    
+                    dayEvents.forEach(event => {
+                        const eventElement = document.createElement('div');
+                        eventElement.classList.add('event', `event-${event.category}`);
+                        eventElement.innerHTML = event.time ? `${event.time} - ${event.title}` : event.title;
+                        if (event.recurring) {
+                            eventElement.innerHTML += ' <i class="fas fa-sync-alt recurring-icon"></i>';
+                        }
+                        eventElement.setAttribute('data-id', event.id);
+                        dayCell.appendChild(eventElement);
+                    });
+                    
+                    monthGrid.appendChild(dayCell);
+                }
+            }
+            
+            function getEventsForDate(dateStr) {
+                return events.filter(event => {
+                    if (event.date === dateStr) return true;
+                    
+                    // Check for recurring events
+                    if (event.recurring && event.recurrence) {
+                        const eventDate = new Date(event.date);
+                        const targetDate = new Date(dateStr);
+                        
+                        if (targetDate < eventDate) return false;
+                        
+                        // Check if this is a recurrence of the event
+                        switch (event.recurrence.type) {
+                            case 'daily':
+                                const dayDiff = Math.floor((targetDate - eventDate) / (1000 * 60 * 60 * 24));
+                                return dayDiff % event.recurrence.interval === 0;
+                                
+                            case 'weekly':
+                                if (targetDate.getDay() !== eventDate.getDay()) return false;
+                                const weekDiff = Math.floor((targetDate - eventDate) / (1000 * 60 * 60 * 24 * 7));
+                                return weekDiff % event.recurrence.interval === 0;
+                                
+                            case 'monthly':
+                                if (targetDate.getDate() !== eventDate.getDate()) return false;
+                                const monthDiff = (targetDate.getFullYear() - eventDate.getFullYear()) * 12 + 
+                                                (targetDate.getMonth() - eventDate.getMonth());
+                                return monthDiff % event.recurrence.interval === 0;
+                                
+                            case 'yearly':
+                                if (targetDate.getDate() !== eventDate.getDate() || 
+                                    targetDate.getMonth() !== eventDate.getMonth()) return false;
+                                const yearDiff = targetDate.getFullYear() - eventDate.getFullYear();
+                                return yearDiff % event.recurrence.interval === 0;
+                        }
+                    }
+                    
+                    return false;
+                });
+            }
+            
+            function renderWeekView() {
+                // Clear previous content
+                weekGrid.innerHTML = '';
+                
+                // Add time labels column
+                const timeLabelCell = document.createElement('div');
+                timeLabelCell.classList.add('hour-cell');
+                timeLabelCell.textContent = 'Hora';
+                weekGrid.appendChild(timeLabelCell);
+                
+                // Get current date and find Sunday of this week
+                const sunday = new Date(currentDate);
+                sunday.setDate(currentDate.getDate() - currentDate.getDay());
+                
+                // Add day headers
+                for (let i = 0; i < 7; i++) {
+                    const day = new Date(sunday);
+                    day.setDate(sunday.getDate() + i);
+                    
+                    const dayHeader = document.createElement('div');
+                    dayHeader.classList.add('day-column-header');
+                    
+                    // Check if this is a holiday
+                    const dateStr = formatDate(day);
+                    const isHoliday = holidays[dateStr];
+                    
+                    if (isHoliday) {
+                        dayHeader.style.backgroundColor = 'var(--holiday-color)';
+                    }
+                    
+                    dayHeader.innerHTML = `
+                        <div>${['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][i]}</div>
+                        <div>${day.getDate()}</div>
+                        ${isHoliday ? `<div style="font-size: 0.7rem;">${holidays[dateStr]}</div>` : ''}
+                    `;
+                    weekGrid.appendChild(dayHeader);
+                }
+                
+                // Add time slots
+                for (let hour = 8; hour < 20; hour++) {
+                    const timeCell = document.createElement('div');
+                    timeCell.classList.add('hour-cell');
+                    timeCell.textContent = `${hour}:00`;
+                    weekGrid.appendChild(timeCell);
+                    
+                    // Add cells for each day
+                    for (let i = 0; i < 7; i++) {
+                        const dayCell = document.createElement('div');
+                        dayCell.classList.add('day-column');
+                        
+                        // Check if this is a holiday
+                        const dayDate = new Date(sunday);
+                        dayDate.setDate(sunday.getDate() + i);
+                        const dateStr = formatDate(dayDate);
+                        
+                        if (holidays[dateStr]) {
+                            dayCell.style.backgroundColor = 'var(--holiday-color)';
+                        }
+                        
+                        dayCell.setAttribute('data-hour', hour);
+                        dayCell.setAttribute('data-day', i);
+                        weekGrid.appendChild(dayCell);
+                    }
+                }
+                
+                // Add events to weekly view
+                events.forEach(event => {
+                    const eventDate = new Date(event.date);
+                    const eventDay = eventDate.getDay(); // 0 (Sunday) to 6 (Saturday)
+                    
+                    if (eventDate >= sunday && eventDate < new Date(sunday.getTime() + 7 * 24 * 60 * 60 * 1000)) {
+                        if (event.time) {
+                            const [hours, minutes] = event.time.split(':').map(Number);
+                            const hourCell = document.querySelector(`.day-column[data-hour="${hours}"][data-day="${eventDay}"]`);
+                            
+                            if (hourCell) {
+                                const eventElement = document.createElement('div');
+                                eventElement.classList.add('event', `event-${event.category}`);
+                                eventElement.innerHTML = `<strong>${event.time}</strong> - ${event.title}`;
+                                if (event.recurring) {
+                                    eventElement.innerHTML += ' <i class="fas fa-sync-alt recurring-icon"></i>';
+                                }
+                                hourCell.appendChild(eventElement);
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function renderDailyView() {
+                // Clear previous content
+                dailyGrid.innerHTML = '';
+                
+                // Add time labels column
+                const timeColumn = document.createElement('div');
+                
+                // Add time slots
+                for (let hour = 8; hour < 20; hour++) {
+                    const timeCell = document.createElement('div');
+                    timeCell.classList.add('time-slot');
+                    timeCell.textContent = `${hour}:00`;
+                    timeColumn.appendChild(timeCell);
+                }
+                
+                dailyGrid.appendChild(timeColumn);
+                
+                // Add events column
+                const eventsColumn = document.createElement('div');
+                eventsColumn.classList.add('daily-events');
+                
+                // Check if current date is a holiday
+                const dateStr = formatDate(currentDate);
+                const isHoliday = holidays[dateStr];
+                
+                if (isHoliday) {
+                    eventsColumn.style.backgroundColor = 'var(--holiday-color)';
+                }
+                
+                // Add header with current date
+                const dateHeader = document.createElement('div');
+                dateHeader.classList.add('day-column-header');
+                
+                if (isHoliday) {
+                    dateHeader.style.backgroundColor = 'var(--holiday-color)';
+                    dateHeader.innerHTML = `
+                        <div>${currentDate.toLocaleDateString('es-ES', { 
+                            weekday: 'long', 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric' 
+                        })}</div>
+                        <div style="color: #d32f2f; font-weight: bold;">${holidays[dateStr]}</div>
+                    `;
+                } else {
+                    dateHeader.textContent = currentDate.toLocaleDateString('es-ES', { 
+                        weekday: 'long', 
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric' 
+                    });
+                }
+                
+                eventsColumn.appendChild(dateHeader);
+                
+                // Add time slots for events
+                for (let hour = 8; hour < 20; hour++) {
+                    const timeSlot = document.createElement('div');
+                    timeSlot.classList.add('time-slot');
+                    timeSlot.setAttribute('data-hour', hour);
+                    eventsColumn.appendChild(timeSlot);
+                }
+                
+                dailyGrid.appendChild(eventsColumn);
+                
+                // Add events to daily view
+                const dayEvents = getEventsForDate(dateStr);
+                
+                dayEvents.forEach(event => {
+                    if (event.time) {
+                        const [hours] = event.time.split(':').map(Number);
+                        const timeSlot = document.querySelector(`.time-slot[data-hour="${hours}"]`);
+                        
+                        if (timeSlot) {
+                            const eventElement = document.createElement('div');
+                            eventElement.classList.add('event', `event-${event.category}`);
+                            eventElement.innerHTML = `<strong>${event.time}</strong> - ${event.title}`;
+                            if (event.recurring) {
+                                eventElement.innerHTML += ' <i class="fas fa-sync-alt recurring-icon"></i>';
+                            }
+                            timeSlot.appendChild(eventElement);
+                        }
+                    }
+                });
+            }
+            
+            function renderAgendaView() {
+                // Clear previous content
+                agendaList.innerHTML = '';
+                
+                // Get events for the current month
+                const firstDay = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+                const lastDay = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+                
+                const monthEvents = events.filter(event => {
+                    const eventDate = new Date(event.date);
+                    return eventDate >= firstDay && eventDate <= lastDay;
+                }).sort((a, b) => new Date(a.date) - new Date(b.date));
+                
+                // Group events by date
+                const eventsByDate = {};
+                monthEvents.forEach(event => {
+                    if (!eventsByDate[event.date]) {
+                        eventsByDate[event.date] = [];
+                    }
+                    eventsByDate[event.date].push(event);
+                });
+                
+                // Create agenda items
+                for (const date in eventsByDate) {
+                    const dateHeader = document.createElement('li');
+                    dateHeader.classList.add('agenda-item');
+                    
+                    // Check if this is a holiday
+                    const isHoliday = holidays[date];
+                    
+                    const formattedDate = new Date(date).toLocaleDateString('es-ES', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    });
+                    
+                    dateHeader.innerHTML = `
+                        <div class="agenda-date">
+                            ${formattedDate}
+                            ${isHoliday ? `<span style="color: #d32f2f; margin-left: 10px;">${holidays[date]}</span>` : ''}
+                        </div>
+                    `;
+                    
+                    const eventsList = document.createElement('ul');
+                    eventsByDate[date].forEach(event => {
+                        const eventItem = document.createElement('li');
+                        eventItem.classList.add('event', `event-${event.category}`);
+                        eventItem.innerHTML = `
+                            <strong>${event.time || 'Todo el día'}</strong> - ${event.title}
+                            ${event.recurring ? ' <i class="fas fa-sync-alt recurring-icon"></i>' : ''}
+                            ${event.description ? `<br><small>${event.description}</small>` : ''}
+                        `;
+                        eventsList.appendChild(eventItem);
+                    });
+                    
+                    dateHeader.appendChild(eventsList);
+                    agendaList.appendChild(dateHeader);
+                }
+                
+                if (monthEvents.length === 0) {
+                    agendaList.innerHTML = '<li class="agenda-item">No hay eventos programados para este mes.</li>';
+                }
+            }
+            
+            function formatDate(date) {
+                const year = date.getFullYear();
+                const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                const day = date.getDate().toString().padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+            
+            // LocalStorage functions
+            function saveEventsToStorage() {
+                localStorage.setItem('calendarEvents', JSON.stringify(events));
+            }
+            
+            function loadEventsFromStorage() {
+                const storedEvents = localStorage.getItem('calendarEvents');
+                if (storedEvents) {
+                    try {
+                        return JSON.parse(storedEvents);
+                    } catch (e) {
+                        console.error('Error loading events from storage:', e);
+                        return [];
+                    }
+                }
+                return [];
+            }
+            
+            // Event handling functions
+            function setupEventListenersForEvents() {
+                // Delegación de eventos para manejar clics en eventos
+                document.querySelectorAll('.calendar-view').forEach(view => {
+                    view.addEventListener('click', function(e) {
+                        const eventElement = e.target.closest('.event');
+                        if (eventElement) {
+                            const eventId = parseInt(eventElement.dataset.id);
+                            showEventDetails(eventId);
+                        }
+                    });
+                });
+            }
+            
+            function showEventDetails(eventId) {
+                const event = events.find(e => e.id === eventId);
+                if (!event) return;
+                
+                // Crear modal con detalles del evento
+                const modal = document.createElement('div');
+                modal.classList.add('modal-backdrop');
+                
+                modal.innerHTML = `
+                    <div class="modal-content">
+                        <h2>${event.title}</h2>
+                        <p><strong>Fecha:</strong> ${formatDisplayDate(event.date)}</p>
+                        ${event.time ? `<p><strong>Hora:</strong> ${event.time}</p>` : ''}
+                        ${event.description ? `<p><strong>Descripción:</strong> ${event.description}</p>` : ''}
+                        ${event.recurring ? `<p><strong>Recurrencia:</strong> ${getRecurrenceDescription(event)}</p>` : ''}
+                        ${event.notification ? `<p><strong>Recordatorio:</strong> ${event.notificationTime} minutos antes</p>` : ''}
+                        <div class="modal-actions">
+                            <button class="modal-btn btn-edit" id="edit-event-${event.id}">Editar</button>
+                            <button class="modal-btn btn-delete" id="delete-event-${event.id}">Eliminar</button>
+                            <button class="modal-btn btn-close" id="close-modal">Cerrar</button>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(modal);
+                
+                // Event listeners para los botones del modal
+                document.getElementById(`edit-event-${event.id}`).addEventListener('click', () => {
+                    editEvent(event.id);
+                    document.body.removeChild(modal);
+                });
+                
+                document.getElementById(`delete-event-${event.id}`).addEventListener('click', () => {
+                    deleteEvent(event.id);
+                    document.body.removeChild(modal);
+                });
+                
+                document.getElementById('close-modal').addEventListener('click', () => {
+                    document.body.removeChild(modal);
+                });
+            }
+            
+            function getRecurrenceDescription(event) {
+                if (!event.recurring || !event.recurrence) return 'No recurrente';
+                
+                const typeMap = {
+                    'daily': 'diario',
+                    'weekly': 'semanal',
+                    'monthly': 'mensual',
+                    'yearly': 'anual'
+                };
+                
+                let description = `Cada ${event.recurrence.interval} ${typeMap[event.recurrence.type]}`;
+                
+                if (event.recurrence.end === 'after') {
+                    description += `, durante ${event.recurrence.count} veces`;
+                } else if (event.recurrence.end === 'on') {
+                    description += `, hasta el ${formatDisplayDate(event.recurrence.endDate)}`;
+                }
+                
+                return description;
+            }
+            
+            function editEvent(eventId) {
+                const event = events.find(e => e.id === eventId);
+                if (!event) return;
+                
+                // Llenar el formulario con los datos del evento
+                document.getElementById('event-title').value = event.title;
+                document.getElementById('event-date').value = event.date;
+                document.getElementById('event-time').value = event.time || '';
+                document.getElementById('event-desc').value = event.description || '';
+                document.getElementById('event-category').value = event.category;
+                
+                // Configurar recurrencia si existe
+                if (event.recurring) {
+                    document.getElementById('event-recurring').checked = true;
+                    recurrenceSettings.style.display = 'block';
+                    document.getElementById('recurrence-type').value = event.recurrence.type;
+                    document.getElementById('recurrence-interval').value = event.recurrence.interval;
+                    document.getElementById('recurrence-end').value = event.recurrence.end;
+                    
+                    // Actualizar unidad de intervalo
+                    updateIntervalUnit();
+                    
+                    // Configurar opciones de fin de recurrencia
+                    if (event.recurrence.end === 'after') {
+                        document.getElementById('recurrence-count').value = event.recurrence.count;
+                    } else if (event.recurrence.end === 'on') {
+                        document.getElementById('recurrence-end-date').value = event.recurrence.endDate;
+                    }
+                }
+                
+                // Configurar notificación si existe
+                if (event.notification) {
+                    document.getElementById('event-notification').checked = true;
+                    notificationSettings.style.display = 'block';
+                    document.getElementById('notification-time').value = event.notificationTime;
+                }
+                
+                // Eliminar el evento antiguo
+                deleteEvent(eventId, false);
+                
+                // Hacer scroll al formulario
+                document.querySelector('.sidebar').scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            function deleteEvent(eventId, updateCalendar = true) {
+                if (confirm('¿Estás seguro de que quieres eliminar este evento?')) {
+                    events = events.filter(e => e.id !== eventId);
+                    saveEventsToStorage();
+                    if (updateCalendar) {
+                        updateCalendar();
+                    }
+                }
+            }
+            
+            function formatDisplayDate(dateString) {
+                const date = new Date(dateString);
+                return date.toLocaleDateString('es-ES', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+            }
+            
+            // Search and filter functions
+            function setupSearchAndFilter() {
+                let filteredEvents = [...events];
+                
+                searchInput.addEventListener('input', applyFilters);
+                filterSelect.addEventListener('change', applyFilters);
+                
+                function applyFilters() {
+                    const searchText = searchInput.value.toLowerCase();
+                    const category = filterSelect.value;
+                    
+                    filteredEvents = events.filter(event => {
+                        const matchesSearch = event.title.toLowerCase().includes(searchText) || 
+                                             (event.description && event.description.toLowerCase().includes(searchText));
+                        const matchesCategory = category === 'all' || event.category.toString() === category;
+                        
+                        return matchesSearch && matchesCategory;
+                    });
+                    
+                    // Actualizar la vista con eventos filtrados
+                    renderWithFilteredEvents();
+                }
+                
+                function renderWithFilteredEvents() {
+                    // Guardar eventos originales
+                    const originalEvents = [...events];
+                    
+                    // Usar eventos filtrados temporalmente
+                    events = filteredEvents;
+                    
+                    // Actualizar vista
+                    updateCalendar();
+                    
+                    // Restaurar eventos originales
+                    events = originalEvents;
+                }
+            }
+            
+            // Setup recurrence options
+            function setupRecurrenceOptions() {
+                recurringCheckbox.addEventListener('change', function() {
+                    recurrenceSettings.style.display = this.checked ? 'block' : 'none';
+                });
+                
+                recurrenceType.addEventListener('change', function() {
+                    updateIntervalUnit();
+                });
+                
+                recurrenceEnd.addEventListener('change', function() {
+                    recurrenceEndSettings.style.display = this.value === 'never' ? 'none' : 'block';
+                    
+                    if (this.value === 'after') {
+                        recurrenceCount.style.display = 'inline-block';
+                        recurrenceEndDate.style.display = 'none';
+                    } else if (this.value === 'on') {
+                        recurrenceCount.style.display = 'none';
+                        recurrenceEndDate.style.display = 'inline-block';
+                    } else {
+                        recurrenceCount.style.display = 'none';
+                        recurrenceEndDate.style.display = 'none';
+                    }
+                });
+                
+                // Initialize
+                updateIntervalUnit();
+            }
+            
+            function updateIntervalUnit() {
+                const type = recurrenceType.value;
+                let unit = 'día(s)';
+                
+                if (type === 'weekly') unit = 'semana(s)';
+                else if (type === 'monthly') unit = 'mes(es)';
+                else if (type === 'yearly') unit = 'año(s)';
+                
+                intervalUnit.textContent = unit;
+            }
+            
+            // Setup notification options
+            function setupNotificationOptions() {
+                notificationCheckbox.addEventListener('change', function() {
+                    notificationSettings.style.display = this.checked ? 'block' : 'none';
+                });
+            }
+            
+            // Generate recurring events
+            function generateRecurringEvents(event) {
+                // This would generate all recurring instances and add them to events array
+                // For simplicity, we're handling recurrence dynamically in getEventsForDate
+            }
+            
+            // Notification functions
+            function scheduleNotification(event) {
+                if (!event.notification || !event.notificationTime) return;
+                
+                const eventDate = new Date(`${event.date}T${event.time || '00:00'}`);
+                const notificationTime = event.notificationTime;
+                const notifyAt = new Date(eventDate.getTime() - notificationTime * 60 * 1000);
+                
+                // Store notification schedule
+                if (!event.notificationId) {
+                    event.notificationId = `notif_${event.id}_${Date.now()}`;
+                }
+                
+                const now = new Date();
+                if (notifyAt > now) {
+                    const timeUntilNotification = notifyAt - now;
+                    
+                    setTimeout(() => {
+                        showNotification(`Recordatorio: ${event.title} a las ${event.time}`);
+                    }, timeUntilNotification);
+                }
+            }
+            
+            function checkScheduledNotifications() {
+                // Check for any notifications that should have fired
+                events.forEach(event => {
+                    if (event.notification) {
+                        scheduleNotification(event);
+                    }
+                });
+            }
+            
+            function showNotification(message) {
+                toastMessage.textContent = message;
+                notificationToast.classList.add('show');
+                
+                setTimeout(() => {
+                    notificationToast.classList.remove('show');
+                }, 5000);
+            }
+            
+            // Load events from storage on init
+            const storedEvents = loadEventsFromStorage();
+            if (storedEvents.length > 0) {
+                events = storedEvents;
+            }
+        });
+    </script>
+</body>
+</html>
